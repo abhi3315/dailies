@@ -35,9 +35,10 @@ class HabitItem(Widget):
     }
 
     HabitItem .checkbox {
-        width: 5;
+        width: 4;
+        min-width: 4;
         height: 100%;
-        content-align: left middle;
+        content-align: center middle;
     }
 
     HabitItem .name {
@@ -92,11 +93,9 @@ class HabitItem(Widget):
     def completed(self, value: bool) -> None:
         """Set completion status and update UI."""
         self._completed = value
-        try:
-            checkbox = self.query_one(".checkbox", Static)
-            checkbox.update(self._checkbox_text())
-        except Exception:
-            pass
+        checkboxes = self.query(".checkbox")
+        if checkboxes:
+            checkboxes.first().update(self._checkbox_text())
 
     def compose(self) -> ComposeResult:
         """Compose the habit item layout."""
@@ -107,7 +106,7 @@ class HabitItem(Widget):
 
     def _checkbox_text(self) -> str:
         """Get checkbox display text."""
-        return "[x]" if self._completed else "[ ]"
+        return "✓" if self._completed else "○"
 
     def _streak_text(self) -> str:
         """Get streak display text."""

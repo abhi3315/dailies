@@ -93,9 +93,14 @@ class HabitList(Widget):
             )
             container.mount(item)
 
-        # Restore selection
-        self._selected_index = min(self._selected_index, len(self._habits) - 1)
-        self._update_selection()
+        # Restore selection (handle empty list case)
+        if self._habits:
+            self._selected_index = min(self._selected_index, len(self._habits) - 1)
+            self._selected_index = max(0, self._selected_index)  # Ensure non-negative
+            self._update_selection()
+        else:
+            self._selected_index = 0
+            self.post_message(self.HabitSelected(None))
 
     def _update_selection(self) -> None:
         """Update visual selection state."""

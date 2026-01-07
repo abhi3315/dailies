@@ -5,6 +5,7 @@ from __future__ import annotations
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Container, Horizontal
+from textual.events import Key
 from textual.screen import Screen
 from textual.widgets import Footer, Header, Input, Static
 
@@ -246,7 +247,7 @@ class MainScreen(Screen):
             timeout=5,
         )
 
-    def on_key(self, event) -> None:
+    def on_key(self, event: Key) -> None:
         """Handle key events for modals."""
         # Handle add modal
         if self.add_modal.is_visible:
@@ -272,7 +273,7 @@ class MainScreen(Screen):
 
             # Validate input
             if not name:
-                self.add_modal.hide()
+                self.notify("Please enter a habit name", severity="warning")
                 return
 
             # Check max length

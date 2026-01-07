@@ -52,8 +52,10 @@ class JSONStorage:
                 data = self.path.read_text()
                 if data.strip():
                     return HabitStore.model_validate_json(data)
-            except Exception as e:
-                logger.warning(f"Failed to load main file: {e}")
+            except (json.JSONDecodeError, ValueError) as e:
+                logger.warning(f"Failed to parse main file: {e}")
+            except (OSError, PermissionError) as e:
+                logger.warning(f"Failed to read main file: {e}")
 
         # Try backup if main file failed
         if self.backup_path.exists():
@@ -65,8 +67,10 @@ class JSONStorage:
                     # Restore main file from backup
                     self.save(store)
                     return store
-            except Exception as e:
-                logger.warning(f"Failed to load backup: {e}")
+            except (json.JSONDecodeError, ValueError) as e:
+                logger.warning(f"Failed to parse backup: {e}")
+            except (OSError, PermissionError) as e:
+                logger.warning(f"Failed to read backup: {e}")
 
         # Start fresh
         return HabitStore()
@@ -101,10 +105,13 @@ class JSONStorage:
             # Atomic rename
             temp_path.rename(self.path)
 
-        except Exception as e:
+        except (OSError, PermissionError) as e:
             # Clean up temp file if it exists
             if temp_path.exists():
-                temp_path.unlink()
+                try:
+                    temp_path.unlink()
+                except OSError:
+                    pass
             logger.error(f"Failed to save: {e}")
             raise StorageError(f"Failed to save habits: {e}") from e
 
