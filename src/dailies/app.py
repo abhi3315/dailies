@@ -27,6 +27,7 @@ class DailiesApp(App):
     CSS_PATH = Path(__file__).parent / "ui" / "styles.tcss"
 
     BINDINGS = [
+        ("q", "quit", "Quit"),
         ("ctrl+c", "quit", "Quit"),
     ]
 

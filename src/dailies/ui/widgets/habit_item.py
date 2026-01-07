@@ -44,7 +44,7 @@ class HabitItem(Static):
     """
 
     selected: reactive[bool] = reactive(False)
-    completed: reactive[bool] = reactive(False)
+    completed: reactive[bool] = reactive(False, init=False)
 
     class Toggled(Message):
         """Message sent when habit completion is toggled."""
