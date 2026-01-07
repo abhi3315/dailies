@@ -2,16 +2,26 @@
 
 from textual.app import App
 
+from dailies.services import get_habit_service
+from dailies.ui.screens.main import MainScreen
+
 
 class DailiesApp(App):
     """The main Dailies habit tracker application."""
 
     TITLE = "Dailies"
+    SUB_TITLE = "Track your daily habits"
 
-    def compose(self):
-        """Compose the application layout."""
-        # Will be implemented in later steps
-        yield from []
+    CSS = """
+    Screen {
+        background: $background;
+    }
+    """
+
+    def on_mount(self) -> None:
+        """Set up the application on mount."""
+        service = get_habit_service()
+        self.push_screen(MainScreen(service))
 
 
 def main() -> None:
