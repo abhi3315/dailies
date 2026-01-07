@@ -1,11 +1,22 @@
 """JSON file storage for habits."""
 
+import json
+import logging
+import shutil
 from datetime import date
 from pathlib import Path
 from typing import Protocol
 
-from dailies.config import DATA_FILE, ensure_data_dir
+from dailies.config import DATA_DIR, DATA_FILE, ensure_data_dir
 from dailies.models import Habit, HabitStore
+
+logger = logging.getLogger(__name__)
+
+
+class StorageError(Exception):
+    """Base exception for storage errors."""
+
+    pass
 
 
 class HabitStorageProtocol(Protocol):
@@ -29,31 +40,38 @@ class JSONStorage:
     def __init__(self, path: Path | None = None) -> None:
         """Initialize storage with optional custom path."""
         self.path = path or DATA_FILE
+        self.backup_path = self.path.with_suffix(".json.bak")
 
     def load(self) -> HabitStore:
         """Load habits from JSON file."""
-        if not self.path.exists():
-            return HabitStore()
+        # Try main file first
+        if self.path.exists():
+            try:
+                data = self.path.read_text()
+                if data.strip():
+                    return HabitStore.model_validate_json(data)
+            except Exception as e:
+                logger.warning(f"Failed to load main file: {e}")
 
-        try:
-            data = self.path.read_text()
-            return HabitStore.model_validate_json(data)
-        except Exception:
-            # If file is corrupted, start fresh
-            # TODO: Add backup/recovery in future
-            return HabitStore()
+        # Try backup if main file failed
+        if self.backup_path.exists():
+            try:
+                data = self.backup_path.read_text()
+                if data.strip():
+                    logger.info("Recovered from backup file")
+                    store = HabitStore.model_validate_json(data)
+                    # Restore main file from backup
+                    self.save(store)
+                    return store
+            except Exception as e:
+                logger.warning(f"Failed to load backup: {e}")
+
+        # Start fresh
+        return HabitStore()
 
     def save(self, store: HabitStore) -> None:
-        """Save habits to JSON file."""
+        """Save habits to JSON file with atomic write."""
         ensure_data_dir()
-
-        # Custom serializer for date sets
-        def serialize_dates(obj):
-            if isinstance(obj, set):
-                return sorted([d.isoformat() for d in obj])
-            if isinstance(obj, date):
-                return obj.isoformat()
-            return obj
 
         # Convert to dict and handle date serialization
         data = store.model_dump()
@@ -65,8 +83,38 @@ class JSONStorage:
             if isinstance(habit["created_at"], date):
                 habit["created_at"] = habit["created_at"].isoformat()
 
-        import json
-        self.path.write_text(json.dumps(data, indent=2))
+        json_data = json.dumps(data, indent=2)
+
+        # Atomic write: write to temp file, then rename
+        temp_path = self.path.with_suffix(".json.tmp")
+
+        try:
+            # Write to temp file
+            temp_path.write_text(json_data)
+
+            # Backup existing file
+            if self.path.exists():
+                shutil.copy2(self.path, self.backup_path)
+
+            # Atomic rename
+            temp_path.rename(self.path)
+
+        except Exception as e:
+            # Clean up temp file if it exists
+            if temp_path.exists():
+                temp_path.unlink()
+            logger.error(f"Failed to save: {e}")
+            raise StorageError(f"Failed to save habits: {e}") from e
+
+    def export_data(self) -> str:
+        """Export all data as JSON string."""
+        if self.path.exists():
+            return self.path.read_text()
+        return "{}"
+
+    def get_data_location(self) -> Path:
+        """Get the data file location."""
+        return self.path
 
 
 # Default storage instance

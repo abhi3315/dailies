@@ -267,10 +267,44 @@ class MainScreen(Screen):
         """Handle habit name submission."""
         if event.input.id == "habit-input":
             name = event.value.strip()
-            if name:
+
+            # Validate input
+            if not name:
+                self.add_modal.hide()
+                return
+
+            # Check max length
+            max_length = 50
+            if len(name) > max_length:
+                self.notify(
+                    f"Name too long (max {max_length} characters)",
+                    title="Invalid Input",
+                    severity="warning",
+                )
+                return
+
+            # Check for duplicates
+            existing_names = [h.name.lower() for h in self.service.get_active_habits()]
+            if name.lower() in existing_names:
+                self.notify(
+                    f"Habit '{name}' already exists",
+                    title="Duplicate",
+                    severity="warning",
+                )
+                return
+
+            # Add the habit
+            try:
                 self.service.add_habit(name)
                 self.habit_list.refresh_habits()
                 self.notify(f"Added: {name}")
+            except Exception as e:
+                self.notify(
+                    f"Failed to add habit: {e}",
+                    title="Error",
+                    severity="error",
+                )
+
             self.add_modal.hide()
 
     def _confirm_delete(self) -> None:
@@ -278,7 +312,14 @@ class MainScreen(Screen):
         habit_id = self.delete_modal.habit_id
         habit = self.service.get_habit_by_id(habit_id)
         if habit:
-            self.service.delete_habit(habit_id)
-            self.habit_list.refresh_habits()
-            self.notify(f"Deleted: {habit.name}")
+            try:
+                self.service.delete_habit(habit_id)
+                self.habit_list.refresh_habits()
+                self.notify(f"Deleted: {habit.name}")
+            except Exception as e:
+                self.notify(
+                    f"Failed to delete habit: {e}",
+                    title="Error",
+                    severity="error",
+                )
         self.delete_modal.hide()

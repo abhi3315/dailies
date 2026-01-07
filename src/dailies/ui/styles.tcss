@@ -1,0 +1,51 @@
+/* Global styles for Dailies */
+
+Screen {
+    background: $background;
+}
+
+/* Header styling */
+Header {
+    dock: top;
+    height: 3;
+    background: $primary;
+}
+
+/* Footer styling */
+Footer {
+    dock: bottom;
+    height: 1;
+}
+
+/* Common modal styling */
+.modal-overlay {
+    width: 100%;
+    height: 100%;
+    align: center middle;
+    background: $background 60%;
+}
+
+/* Toast notifications */
+Toast {
+    background: $surface;
+    border: solid $primary;
+}
+
+/* Input fields */
+Input {
+    border: tall $primary;
+    padding: 0 1;
+}
+
+Input:focus {
+    border: tall $secondary;
+}
+
+/* Scrollbars */
+VerticalScroll > .scrollbar {
+    background: $surface-lighten-1;
+}
+
+VerticalScroll > .scrollbar-grabbed {
+    background: $primary;
+}

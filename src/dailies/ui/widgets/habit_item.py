@@ -31,6 +31,8 @@ class HabitItem(Static):
 
     HabitItem .name {
         width: 1fr;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     HabitItem .streak {
