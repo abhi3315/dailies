@@ -1,5 +1,7 @@
 """Business logic for habit management."""
 
+from __future__ import annotations
+
 from datetime import date, timedelta
 
 from dailies.models import Habit, HabitStore
