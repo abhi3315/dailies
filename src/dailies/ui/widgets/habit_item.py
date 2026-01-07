@@ -3,20 +3,21 @@
 from __future__ import annotations
 
 from textual.app import ComposeResult
+from textual.containers import Horizontal
 from textual.message import Message
 from textual.reactive import reactive
+from textual.widget import Widget
 from textual.widgets import Static
 
 
-class HabitItem(Static):
+class HabitItem(Widget):
     """A single habit row displaying name, checkbox, and streak."""
 
     DEFAULT_CSS = """
     HabitItem {
         width: 100%;
         height: 3;
-        padding: 0 2;
-        content-align: left middle;
+        layout: horizontal;
     }
 
     HabitItem:hover {
@@ -27,24 +28,32 @@ class HabitItem(Static):
         background: $primary-darken-1;
     }
 
+    HabitItem > Horizontal {
+        width: 100%;
+        height: 100%;
+        padding: 0 2;
+    }
+
     HabitItem .checkbox {
-        width: 4;
+        width: 5;
+        height: 100%;
+        content-align: left middle;
     }
 
     HabitItem .name {
         width: 1fr;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        height: 100%;
+        content-align: left middle;
     }
 
     HabitItem .streak {
-        width: 12;
-        text-align: right;
+        width: 10;
+        height: 100%;
+        content-align: right middle;
     }
     """
 
     selected: reactive[bool] = reactive(False)
-    completed: reactive[bool] = reactive(False, init=False)
 
     class Toggled(Message):
         """Message sent when habit completion is toggled."""
@@ -71,18 +80,34 @@ class HabitItem(Static):
         super().__init__(**kwargs)
         self.habit_id = habit_id
         self.habit_name = name
-        self.completed = completed
+        self._completed = completed
         self.streak = streak
+
+    @property
+    def completed(self) -> bool:
+        """Get completion status."""
+        return self._completed
+
+    @completed.setter
+    def completed(self, value: bool) -> None:
+        """Set completion status and update UI."""
+        self._completed = value
+        try:
+            checkbox = self.query_one(".checkbox", Static)
+            checkbox.update(self._checkbox_text())
+        except Exception:
+            pass
 
     def compose(self) -> ComposeResult:
         """Compose the habit item layout."""
-        yield Static(self._checkbox_text(), classes="checkbox")
-        yield Static(self.habit_name, classes="name")
-        yield Static(self._streak_text(), classes="streak")
+        with Horizontal():
+            yield Static(self._checkbox_text(), classes="checkbox")
+            yield Static(self.habit_name, classes="name")
+            yield Static(self._streak_text(), classes="streak")
 
     def _checkbox_text(self) -> str:
         """Get checkbox display text."""
-        return "[x]" if self.completed else "[ ]"
+        return "[x]" if self._completed else "[ ]"
 
     def _streak_text(self) -> str:
         """Get streak display text."""
@@ -94,11 +119,6 @@ class HabitItem(Static):
         """React to selection changes."""
         self.set_class(selected, "-selected")
 
-    def watch_completed(self, completed: bool) -> None:
-        """React to completion changes."""
-        checkbox = self.query_one(".checkbox", Static)
-        checkbox.update(self._checkbox_text())
-
     def update_streak(self, streak: int) -> None:
         """Update the streak display."""
         self.streak = streak
@@ -107,5 +127,5 @@ class HabitItem(Static):
 
     def toggle(self) -> None:
         """Toggle completion and post message."""
-        self.completed = not self.completed
+        self.completed = not self._completed
         self.post_message(self.Toggled(self.habit_id))

@@ -90,7 +90,6 @@ class HabitList(Widget):
                 name=habit.name,
                 completed=habit.is_completed_today(),
                 streak=streak,
-                id=f"habit-{habit.id}",
             )
             container.mount(item)
 
@@ -132,10 +131,12 @@ class HabitList(Widget):
         new_state = self.service.toggle_habit(habit.id)
 
         if new_state is not None:
-            # Update the UI
-            item = self.query_one(f"#habit-{habit.id}", HabitItem)
-            item.completed = new_state
-            item.update_streak(self.service.calculate_streak(habit))
+            # Update the UI - find item by index
+            items = list(self.query(HabitItem))
+            if self._selected_index < len(items):
+                item = items[self._selected_index]
+                item.completed = new_state
+                item.update_streak(self.service.calculate_streak(habit))
             self.post_message(self.HabitToggled(habit.id, new_state))
 
     def get_selected_habit(self) -> Habit | None:
